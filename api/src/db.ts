@@ -16,6 +16,7 @@ export function getPool(): Pool {
       ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
       max: 15,
       idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 15_000,
     });
   }
   return pool;
