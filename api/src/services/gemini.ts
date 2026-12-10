@@ -129,16 +129,28 @@ async function withInteractiveModelFallback<T>(
   primaryModel: string,
   runWithModel: (model: string) => Promise<T>
 ): Promise<T> {
-  try {
-    return await runWithModel(primaryModel);
-  } catch (err) {
-    if (!isRetryableError(err)) throw err;
-    const fallbackModel =
-      primaryModel === "gemini-3.6-flash"
-        ? "gemini-3.5-flash-lite"
-        : "gemini-3.6-flash";
-    return await runWithModel(fallbackModel);
+  const candidates = Array.from(
+    new Set([
+      primaryModel,
+      "gemini-3.5-flash-lite",
+      "gemini-3.6-flash",
+      "gemini-3.8-flash",
+      "gemini-3.1-flash-lite",
+    ])
+  );
+
+  let lastErr: unknown;
+  for (const model of candidates) {
+    try {
+      return await runWithModel(model);
+    } catch (err) {
+      lastErr = err;
+      if (!isRetryableError(err)) {
+        throw err;
+      }
+    }
   }
+  throw lastErr;
 }
 
 class LiveGeminiAdapter implements GeminiAdapter {
@@ -286,7 +298,7 @@ class LiveGeminiAdapter implements GeminiAdapter {
         config: {
           temperature: 0,
           responseMimeType: "application/json",
-          abortSignal: AbortSignal.timeout(6_000),
+          abortSignal: AbortSignal.timeout(5_000),
         },
       })
     );
