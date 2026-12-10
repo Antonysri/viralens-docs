@@ -79,11 +79,25 @@ export async function askChatQuestion(
     ]);
   }
 
+  const readyCheck = await query<{ id: string }>(
+    `SELECT id FROM documents WHERE user_id = $1 AND active_version_id IS NOT NULL LIMIT 1`,
+    [userId]
+  );
+  if (readyCheck.rows.length === 0) {
+    const saved = await saveAssistantResponse(chatId, REFUSAL_MESSAGE, false, [], new Map());
+    return { userMessage, assistantMessage: saved };
+  }
+
   const gemini = getGemini();
-  const searchQuery =
-    recentHistory.length > 0
-      ? await gemini.rewriteFollowUp(recentHistory, question)
-      : question;
+  const looksLikeFollowUp =
+    recentHistory.length > 0 &&
+    (question.trim().split(/\s+/).length <= 4 ||
+      /\b(it|its|that|this|they|them|their|those|these|there|same|above|previous|former|latter|now|still|more|else|also)\b/i.test(
+        question
+      ));
+  const searchQuery = looksLikeFollowUp
+    ? await gemini.rewriteFollowUp(recentHistory, question)
+    : question;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const queryVec = await gemini.embedQuery(searchQuery);

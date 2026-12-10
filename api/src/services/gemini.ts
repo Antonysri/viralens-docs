@@ -90,7 +90,12 @@ function extractRetryDelayMs(err: unknown): number | null {
   return Math.min(65_000, Math.ceil(seconds * 1000) + 500);
 }
 
-async function withBackoff<T>(fn: () => Promise<T>, maxRetries = 5): Promise<T> {
+async function withBackoff<T>(
+  fn: () => Promise<T>,
+  opts: { maxRetries?: number; allowLongDelay?: boolean } = {}
+): Promise<T> {
+  const maxRetries = opts.maxRetries ?? 5;
+  const allowLongDelay = opts.allowLongDelay ?? true;
   let attempt = 0;
   while (true) {
     try {
@@ -99,12 +104,30 @@ async function withBackoff<T>(fn: () => Promise<T>, maxRetries = 5): Promise<T> 
       if (!isRetryableError(err) || attempt >= maxRetries) {
         throw err;
       }
-      const hintedMs = extractRetryDelayMs(err);
-      const fallbackMs = Math.min(20_000, 1_000 * 2 ** attempt);
-      const delayMs = (hintedMs ?? fallbackMs) + Math.floor(Math.random() * 400);
+      const hintedMs = allowLongDelay ? extractRetryDelayMs(err) : null;
+      const fallbackMs = allowLongDelay
+        ? Math.min(20_000, 1_000 * 2 ** attempt)
+        : Math.min(1_200, 500 * 2 ** attempt);
+      const delayMs = (hintedMs ?? fallbackMs) + Math.floor(Math.random() * 250);
       await new Promise((resolve) => setTimeout(resolve, delayMs));
       attempt += 1;
     }
+  }
+}
+
+async function withInteractiveModelFallback<T>(
+  primaryModel: string,
+  runWithModel: (model: string) => Promise<T>
+): Promise<T> {
+  try {
+    return await runWithModel(primaryModel);
+  } catch (err) {
+    if (!isRetryableError(err)) throw err;
+    const fallbackModel =
+      primaryModel === "gemini-3.6-flash"
+        ? "gemini-3.5-flash-lite"
+        : "gemini-3.6-flash";
+    return await runWithModel(fallbackModel);
   }
 }
 
@@ -151,24 +174,27 @@ class LiveGeminiAdapter implements GeminiAdapter {
   }
 
   async embedDocumentChunk(fileName: string, chunkText: string): Promise<number[]> {
-    return this.embedText(`title: ${fileName} | text: ${chunkText}`);
+    return this.embedText(`title: ${fileName} | text: ${chunkText}`, true);
   }
 
   async embedQuery(question: string): Promise<number[]> {
-    return this.embedText(`task: search result | query: ${question}`);
+    return this.embedText(`task: search result | query: ${question}`, false);
   }
 
-  private async embedText(text: string): Promise<number[]> {
+  private async embedText(text: string, allowLongDelay: boolean): Promise<number[]> {
     const env = getEnv();
     const ai = this.getClient();
-    const response = await withBackoff(() =>
-      ai.models.embedContent({
-        model: env.EMBED_MODEL,
-        contents: text,
-        config: {
-          outputDimensionality: 768,
-        },
-      })
+    const response = await withBackoff(
+      () =>
+        ai.models.embedContent({
+          model: env.EMBED_MODEL,
+          contents: text,
+          config: {
+            outputDimensionality: 768,
+            abortSignal: allowLongDelay ? undefined : AbortSignal.timeout(8_000),
+          },
+        }),
+      allowLongDelay ? { maxRetries: 5, allowLongDelay: true } : { maxRetries: 1, allowLongDelay: false }
     );
     const values = response.embeddings?.[0]?.values;
     if (!values || values.length !== 768) {
@@ -201,11 +227,14 @@ class LiveGeminiAdapter implements GeminiAdapter {
       `FOLLOW-UP QUESTION: ${question}`,
     ].join("\n");
 
-    const response = await withBackoff(() =>
+    const response = await withInteractiveModelFallback(env.GEN_MODEL, (model) =>
       ai.models.generateContent({
-        model: env.GEN_MODEL,
+        model,
         contents: prompt,
-        config: { temperature: 0 },
+        config: {
+          temperature: 0,
+          abortSignal: AbortSignal.timeout(6_000),
+        },
       })
     );
     const rewritten = (response.text ?? "").trim();
@@ -240,13 +269,14 @@ class LiveGeminiAdapter implements GeminiAdapter {
       `QUESTION: ${question}`,
     ].join("\n");
 
-    const response = await withBackoff(() =>
+    const response = await withInteractiveModelFallback(env.GEN_MODEL, (model) =>
       ai.models.generateContent({
-        model: env.GEN_MODEL,
+        model,
         contents: prompt,
         config: {
           temperature: 0,
           responseMimeType: "application/json",
+          abortSignal: AbortSignal.timeout(10_000),
         },
       })
     );

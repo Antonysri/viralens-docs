@@ -45,8 +45,25 @@ export function errorHandler(
     return;
   }
 
+  const anyErr = err as { status?: number; code?: number | string; message?: string };
   const message = err instanceof Error ? err.message : "Unknown error";
   // Never log request bodies, document text, questions, or secrets.
   console.error("[api:error]", message);
+
+  if (
+    anyErr?.status === 429 ||
+    anyErr?.status === 503 ||
+    anyErr?.code === 429 ||
+    anyErr?.code === 503 ||
+    message.toLowerCase().includes("abort") ||
+    message.toLowerCase().includes("timeout")
+  ) {
+    res.status(503).json({
+      error: "AI service is temporarily busy. Please try asking again in a few seconds.",
+      code: "AI_BUSY",
+    });
+    return;
+  }
+
   res.status(500).json({ error: "Internal server error", code: "INTERNAL_ERROR" });
 }
