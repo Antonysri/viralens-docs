@@ -14,7 +14,8 @@ ViralLens Docs is a private PDF question-answering application built with **Next
 - **Atomic version replacement & cascade deletion:** Uploading a new version keeps the old version answering until the new one finishes cleanly; on commit, old answers citing that document are flagged `outdated`, and old versions are deleted. Deleting a document removes its file, versions, chunks, citations, and citing answers atomically.
 
 - **Repository:** https://github.com/Antonysri/viralens-docs
-- **Live URL:** *(Set your Render / Railway URL here after deployment)*
+- **Live URL:** https://viralens-docs-web.onrender.com
+- **API Health Check:** https://viralens-docs.onrender.com/health
 - **Demo Video:** *(Add unlisted/public demo link here)*
 
 ---
