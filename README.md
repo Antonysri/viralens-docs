@@ -17,7 +17,7 @@ ViralLens Docs is a private PDF question-answering application built with **Next
 - **CI/CD Status:** [![CI/CD Pipeline](https://github.com/Antonysri/viralens-docs/actions/workflows/ci.yml/badge.svg)](https://github.com/Antonysri/viralens-docs/actions/workflows/ci.yml)
 - **Live URL:** https://viralens-docs-web.onrender.com
 - **API Health Check:** https://viralens-docs.onrender.com/health
-- **Demo Video:** *(Add unlisted/public demo link here)*
+- **Demo Video:** https://drive.google.com/drive/folders/1d1AjgL40Z0NMkBtL092xHcaNdsaLwtlS?usp=sharing
 
 ---
 
