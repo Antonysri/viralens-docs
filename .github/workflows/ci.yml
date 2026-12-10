@@ -1,0 +1,101 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api-test-and-build:
+    name: API Typecheck, Build & T1-T10 Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: api/package-lock.json
+
+      - name: Install API dependencies
+        working-directory: api
+        run: npm ci
+
+      - name: Typecheck & Build API
+        working-directory: api
+        run: npm run build
+
+      - name: Run Unit & T1-T10 Integration Tests
+        working-directory: api
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgres://app:app@127.0.0.1:5432/app
+          APP_ORIGIN: http://localhost:3000
+        run: npm test
+
+  web-lint-and-build:
+    name: Web Lint & Production Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install Web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Lint Web
+        working-directory: web
+        run: npm run lint
+
+      - name: Build Web
+        working-directory: web
+        env:
+          API_URL: http://127.0.0.1:4000
+        run: npm run build
+
+  deploy-render:
+    name: Trigger Render Deploy (Optional Hooks)
+    needs: [api-test-and-build, web-lint-and-build]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render Deploy Hooks if configured
+        env:
+          API_HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
+          WEB_HOOK: ${{ secrets.RENDER_WEB_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$API_HOOK" ]; then
+            curl -fsS -X POST "$API_HOOK" >/dev/null
+            echo "Triggered Render API deploy."
+          else
+            echo "RENDER_API_DEPLOY_HOOK not set; skipping hook."
+          fi
+          if [ -n "$WEB_HOOK" ]; then
+            curl -fsS -X POST "$WEB_HOOK" >/dev/null
+            echo "Triggered Render Web deploy."
+          else
+            echo "RENDER_WEB_DEPLOY_HOOK not set; skipping hook."
+          fi
