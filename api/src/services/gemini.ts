@@ -59,6 +59,11 @@ const ANSWER_PROMPT_HEADER = [
   "Do not use outside knowledge. Do not guess.",
   "Never include markdown links or images in claim text.",
   "",
+  "CRITICAL VERIFICATION RULES:",
+  '- Every number in a claim\'s "text" (including amounts, percentages, years, dates, counts, and version numbers) MUST appear verbatim inside that claim\'s "quote".',
+  '- Never write "version 1", "page 2", or "document 1" inside "text" unless that exact number is also inside "quote". Refer to a file by name without inventing numbers.',
+  '- Make "quote" a verbatim substring (8+ chars, single or multi-line) copied directly from the referenced SOURCE that contains all facts and numbers used in "text".',
+  "",
   "Return JSON matching exactly:",
   '{"found": true, "claims": [{"text": "...", "sourceId": "S1", "quote": "exact text from S1"}]}',
 ].join("\n");

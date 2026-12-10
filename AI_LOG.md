@@ -29,3 +29,10 @@ Entries recorded from real issues encountered and resolved during development.
 - **What went wrong:** `argon2@0.45.2` fell back to `node-gyp-build` during `npm ci`, which failed because `node:20-alpine` and bare `node:20-slim` did not include `python3`, `make`, and `g++`.
 - **How I caught it:** `docker compose build` failed on `argon2` (`Could not find any Python installation to use`).
 - **Fix:** Switched `api/Dockerfile` to `node:20-slim` and installed `python3 make g++` via `apt-get` prior to `npm ci`.
+
+## Entry 5
+- **Time / stage:** Live UI QA (`askChatQuestion` + `verify.ts`)
+- **What I asked:** Ask `"What is the standard uptime SLA?"` when `virallens_sample_v1.pdf` and `virallens_sample_v2.pdf` were uploaded.
+- **What went wrong:** Gemini generated `"The standard uptime SLA is 99.5% monthly availability according to version 1."` while quoting `"Standard uptime SLA is 99.5% monthly availability."`. Because `"1"` from `"version 1"` was not inside `quote`, `verify.ts` rejected both claims and returned `"I couldn't find this in your documents."`.
+- **How I caught it:** User testing screenshot + running `retrieveHybridChunks` + `generateAnswer` + `verifyClaims` directly against `askdocs-api-1`.
+- **Fix:** Added explicit verification rules to `ANSWER_PROMPT_HEADER` in `api/src/services/gemini.ts` instructing the model that every number in `claim.text` must appear verbatim inside `claim.quote` and never to invent metadata numbers like `"version 1"` or `"page 2"` outside the quote. Verified `supportedCount: 2, droppedCount: 0` immediately and passed all 10 live bulk E2E checks.
