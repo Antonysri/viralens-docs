@@ -56,7 +56,12 @@ export function verifyClaims(
       continue;
     }
 
-    if (!isSupported(raw.text, raw.quote, src.content)) {
+    const escapedDocName = src.documentName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const claimForVerify = src.documentName
+      ? raw.text.replace(new RegExp(escapedDocName, "gi"), " ")
+      : raw.text;
+
+    if (!isSupported(claimForVerify, raw.quote, src.content)) {
       droppedCount += 1;
       continue;
     }

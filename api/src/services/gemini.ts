@@ -61,7 +61,7 @@ const ANSWER_PROMPT_HEADER = [
   "",
   "CRITICAL VERIFICATION RULES:",
   '- Every number in a claim\'s "text" (including amounts, percentages, years, dates, counts, and version numbers) MUST appear verbatim inside that claim\'s "quote".',
-  '- Never write "version 1", "page 2", or "document 1" inside "text" unless that exact number is also inside "quote". Refer to a file by name without inventing numbers.',
+  '- Do NOT include filenames (such as "file_v1.pdf"), "version 1", or "page 2" inside "text"—write only the factual claim itself. The UI displays document name, version, and page separately on the citation card.',
   '- Make "quote" a verbatim substring (8+ chars, single or multi-line) copied directly from the referenced SOURCE that contains all facts and numbers used in "text".',
   "",
   "Return JSON matching exactly:",
@@ -70,12 +70,22 @@ const ANSWER_PROMPT_HEADER = [
 
 function isRetryableError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
-  const anyErr = err as { status?: number; code?: number; message?: string };
+  const anyErr = err as { status?: number; code?: number; name?: string; message?: string };
+  if (anyErr.name === "AbortError" || anyErr.name === "TimeoutError") {
+    return true;
+  }
   if (anyErr.status === 429 || anyErr.status === 503 || anyErr.code === 429 || anyErr.code === 503) {
     return true;
   }
   const msg = (anyErr.message ?? "").toLowerCase();
-  return msg.includes("429") || msg.includes("rate limit") || msg.includes("quota") || msg.includes("unavailable");
+  return (
+    msg.includes("429") ||
+    msg.includes("rate limit") ||
+    msg.includes("quota") ||
+    msg.includes("unavailable") ||
+    msg.includes("aborted") ||
+    msg.includes("timeout")
+  );
 }
 
 function extractRetryDelayMs(err: unknown): number | null {
@@ -276,7 +286,7 @@ class LiveGeminiAdapter implements GeminiAdapter {
         config: {
           temperature: 0,
           responseMimeType: "application/json",
-          abortSignal: AbortSignal.timeout(10_000),
+          abortSignal: AbortSignal.timeout(6_000),
         },
       })
     );

@@ -81,4 +81,34 @@ describe("verifyClaims", () => {
     expect(supported[0].page).toBe(2);
     expect(droppedCount).toBe(2);
   });
+
+  it("ignores digits inside literal document filename when verifying claim numbers", () => {
+    const fileSources = new Map<string, SourceEntry>([
+      [
+        "S1",
+        {
+          sourceId: "S1",
+          documentId: "doc-2",
+          documentName: "virallens_sample_v1.pdf",
+          versionId: "ver-2",
+          versionNumber: 1,
+          page: 1,
+          content: "Standard uptime SLA is 99.5% monthly availability.",
+        },
+      ],
+    ]);
+
+    const { supported, droppedCount } = verifyClaims(
+      [
+        {
+          text: "The standard uptime SLA is 99.5% monthly availability according to virallens_sample_v1.pdf.",
+          sourceId: "S1",
+          quote: "Standard uptime SLA is 99.5% monthly availability.",
+        },
+      ],
+      fileSources
+    );
+    expect(supported).toHaveLength(1);
+    expect(droppedCount).toBe(0);
+  });
 });
