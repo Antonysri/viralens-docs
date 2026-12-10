@@ -14,6 +14,7 @@ ViralLens Docs is a private PDF question-answering application built with **Next
 - **Atomic version replacement & cascade deletion:** Uploading a new version keeps the old version answering until the new one finishes cleanly; on commit, old answers citing that document are flagged `outdated`, and old versions are deleted. Deleting a document removes its file, versions, chunks, citations, and citing answers atomically.
 
 - **Repository:** https://github.com/Antonysri/viralens-docs
+- **CI/CD Status:** [![CI/CD Pipeline](https://github.com/Antonysri/viralens-docs/actions/workflows/ci.yml/badge.svg)](https://github.com/Antonysri/viralens-docs/actions/workflows/ci.yml)
 - **Live URL:** https://viralens-docs-web.onrender.com
 - **API Health Check:** https://viralens-docs.onrender.com/health
 - **Demo Video:** *(Add unlisted/public demo link here)*
@@ -129,4 +130,4 @@ Tested against 3 freshly generated 2-page PDFs (`q3_financials.pdf`, `employee_h
 ## Deployment Notes (Neon + Render / Railway)
 
 - **Local:** Keep `DATABASE_URL=postgres://app:app@db:5432/app` in `.env` and run `docker compose up --build`.
-- **Cloud (Neon):** Create a Neon project with `pgvector`, set `DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require` on the API service (`schema.sql` runs automatically on startup), set `APP_ORIGIN` to the public frontend URL, and pass `API_URL` at `web` build time so Next.js rewrites `/api/*` to the backend service.
+- **Cloud (Neon + Render CI/CD):** Create a Neon project with `pgvector`, set `DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require` on the API service (`schema.sql` runs automatically on startup), set `APP_ORIGIN` to the public frontend URL, and pass `API_URL` at `web` build time so Next.js rewrites `/api/*` to the backend service. Pushing to `main` runs `.github/workflows/ci.yml` (`tsc`, Vitest T1–T10 suite against `pgvector`, `next lint`, and `next build`) and triggers Render deploys via `RENDER_API_DEPLOY_HOOK` and `RENDER_WEB_DEPLOY_HOOK`.
