@@ -3,6 +3,10 @@
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --header-height: 3.5rem;
+  --container-max: 72rem;
 }
 
 @theme inline {
@@ -14,7 +18,30 @@
 
 html,
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--background);
+  color: var(--foreground);
   color-scheme: light;
+}
+
+.page-container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+@media (min-width: 640px) {
+  .page-container {
+    padding-inline: 1.5rem;
+  }
+}
+
+.page-shell {
+  padding-block: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .page-shell {
+    padding-block: 2rem;
+  }
 }

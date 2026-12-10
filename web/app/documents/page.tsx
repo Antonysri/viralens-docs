@@ -225,11 +225,11 @@ export default function DocumentsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-slate-900">
       <AppHeader email={user.email} />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <main className="page-container page-shell flex-1">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">Document Library</h1>
             <p className="mt-1 text-sm text-slate-600">
@@ -241,7 +241,7 @@ export default function DocumentsPage() {
             type="button"
             onClick={() => handleAskInChat("top")}
             disabled={openingChatFor !== null}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:opacity-60"
           >
             <MessageSquare className="h-4 w-4" />
             Ask Questions
@@ -249,7 +249,7 @@ export default function DocumentsPage() {
         </div>
 
         {error && (
-          <div className="mt-5 flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800">
+          <div className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800">
             <div className="flex items-start gap-2.5">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>{error}</span>
@@ -272,7 +272,7 @@ export default function DocumentsPage() {
           }}
           onDragLeave={() => setDragActive(false)}
           onDrop={handleDrop}
-          className={`mt-6 rounded-2xl border-2 border-dashed p-6 text-center transition sm:p-8 ${
+          className={`mt-5 rounded-2xl border-2 border-dashed p-5 text-center transition sm:p-6 ${
             dragActive
               ? "border-blue-500 bg-blue-50/70"
               : "border-slate-300 bg-white hover:border-slate-400"
@@ -293,14 +293,14 @@ export default function DocumentsPage() {
             className="hidden"
           />
 
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
             {uploading ? (
               <Loader2 className="h-5 w-5 animate-spin" />
             ) : (
               <Upload className="h-5 w-5" />
             )}
           </div>
-          <p className="mt-3 text-sm font-semibold text-slate-900">
+          <p className="mt-2.5 text-sm font-semibold text-slate-900">
             {uploading ? "Uploading and validating PDF..." : "Drop a PDF here, or browse to upload"}
           </p>
           <p className="mt-1 text-xs text-slate-500">
@@ -310,24 +310,24 @@ export default function DocumentsPage() {
             type="button"
             disabled={uploading}
             onClick={() => uploadInputRef.current?.click()}
-            className="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+            className="mt-3.5 inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
           >
             Choose PDF file
           </button>
         </div>
 
         {/* Document List */}
-        <section className="mt-8">
+        <section className="mt-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Your Documents ({docs.length})
             </h2>
           </div>
 
           {docs.length === 0 ? (
-            <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-10 text-center">
-              <FileText className="mx-auto h-8 w-8 text-slate-400" />
-              <p className="mt-3 text-sm font-semibold text-slate-900">No documents uploaded yet</p>
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-7 text-center sm:p-8">
+              <FileText className="mx-auto h-7 w-7 text-slate-400" />
+              <p className="mt-2.5 text-sm font-semibold text-slate-900">No documents uploaded yet</p>
               <p className="mt-1 text-xs text-slate-500">
                 Upload your first PDF above to extract pages and start asking cited questions.
               </p>
